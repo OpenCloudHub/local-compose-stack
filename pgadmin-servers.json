@@ -1,0 +1,26 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "MLflow DB (CNPG Cluster 1)",
+      "Group": "Local Dev",
+      "Host": "postgres-mlflow",
+      "Port": 5432,
+      "MaintenanceDB": "mlflow",
+      "Username": "admin",
+      "Password": "admin",
+      "SSLMode": "prefer",
+      "PassFile": "/pgpassfile"
+    },
+    "2": {
+      "Name": "PGVector DB (CNPG Cluster 2)",
+      "Group": "Local Dev",
+      "Host": "postgres-pgvector",
+      "Port": 5432,
+      "MaintenanceDB": "vectors",
+      "Username": "admin",
+      "Password": "admin",
+      "SSLMode": "prefer",
+      "PassFile": "/pgpassfile"
+    }
+  }
+}

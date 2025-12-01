@@ -1,0 +1,2 @@
+postgres-mlflow:5432:*:admin:admin
+postgres-pgvector:5432:*:admin:admin
