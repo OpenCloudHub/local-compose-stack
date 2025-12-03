@@ -1,5 +1,22 @@
+# =============================================================================
+# Local Compose Stack - Docker Compose Configuration
+# =============================================================================
+# Mirrors production Kubernetes MLOps infrastructure for local development.
+# Services: PostgreSQL (MLflow), PostgreSQL (pgvector), MinIO, MLflow, pgAdmin
+#
+# Quick Start:
+#   docker compose up -d
+#
+# Full Reset:
+#   docker compose down -v && sudo rm -rf ./data/*
+# =============================================================================
+
 services:
-  # CNPG Cluster 1: MLflow Database
+  # ---------------------------------------------------------------------------
+  # PostgreSQL for MLflow Backend Store
+  # ---------------------------------------------------------------------------
+  # Mirrors: CNPG Cluster in Kubernetes
+  # Stores: Experiment metadata, run parameters, metrics
   postgres-mlflow:
     image: postgres:17
     container_name: dev-postgres-mlflow
@@ -19,7 +36,12 @@ services:
     networks:
       - default
 
-  # CNPG Cluster 2: PGVector Database
+  # ---------------------------------------------------------------------------
+  # PostgreSQL with pgvector Extension
+  # ---------------------------------------------------------------------------
+  # Mirrors: CNPG Cluster with pgvector in Kubernetes
+  # Stores: Vector embeddings for similarity search
+  # Note: pgvector extension enabled via init-pgvector.sql
   postgres-pgvector:
     image: pgvector/pgvector:pg17
     container_name: dev-postgres-pgvector
@@ -31,7 +53,7 @@ services:
       - ./data/postgres-pgvector:/var/lib/postgresql/data
       - ./init-pgvector.sql:/docker-entrypoint-initdb.d/init-pgvector.sql:ro
     ports:
-      - "5433:5432"
+      - "5433:5432"  # Mapped to 5433 to avoid conflict with postgres-mlflow
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d vectors"]
       interval: 5s
@@ -40,6 +62,12 @@ services:
     networks:
       - default
 
+  # ---------------------------------------------------------------------------
+  # MinIO - S3-Compatible Object Storage
+  # ---------------------------------------------------------------------------
+  # Mirrors: S3/Object storage in production
+  # Stores: MLflow artifacts, DVC data files
+  # Console: http://localhost:9001 (admin/admin123)
   minio:
     image: minio/minio:latest
     container_name: dev-minio
@@ -50,14 +78,20 @@ services:
     volumes:
       - ./data/minio:/data
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # Web Console
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 3s
       retries: 5
 
+  # ---------------------------------------------------------------------------
+  # MinIO Setup - One-time Bucket Creation
+  # ---------------------------------------------------------------------------
+  # Creates required buckets on first startup:
+  #   - mlflow: MLflow artifact storage
+  #   - dvcstore: DVC data registry
   minio-setup:
     image: minio/mc:latest
     depends_on:
@@ -71,6 +105,12 @@ services:
       "
     restart: "no"
 
+  # ---------------------------------------------------------------------------
+  # MLflow Tracking Server
+  # ---------------------------------------------------------------------------
+  # Mirrors: MLflow Helm deployment in Kubernetes
+  # UI: http://localhost:5000
+  # Backend: PostgreSQL | Artifacts: MinIO (S3)
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.6.0
     container_name: dev-mlflow
@@ -93,6 +133,12 @@ services:
     ports:
       - "5000:5000"
 
+  # ---------------------------------------------------------------------------
+  # pgAdmin - Database Management UI
+  # ---------------------------------------------------------------------------
+  # UI: http://localhost:5050 (admin@local.dev / admin)
+  # Pre-configured with both PostgreSQL servers via pgadmin-servers.json
+  # Note: First run requires: sudo chown -R 5050:5050 ./data/pgadmin
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: dev-pgadmin

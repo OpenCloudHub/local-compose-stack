@@ -12,12 +12,12 @@
   </picture>
   </a>
 
-<h1 align="center">Local Dummy MLOps Development Setup</h1>
+<h1 align="center">Local Compose Stack</h1>
 
 <!-- SHORT DESCRIPTION -->
 
 <p align="center">
-    Quick and dirty Docker Compose setup for local MLflow, DVC, and pgvector testing — no Kubernetes required.<br />
+    Lightweight Docker Compose stack for local MLflow, DVC, and pgvector development — no Kubernetes required.<br />
     <a href="https://github.com/opencloudhub/.github"><strong>Explore the organization »</strong></a>
   </p>
 
@@ -28,32 +28,28 @@
 <details>
   <summary>📑 Table of Contents</summary>
   <ol>
-    <li><a href="#overview">Overview</a></li>
-    <li><a href="#components">Components</a></li>
-    <li><a href="#getting-started">Getting Started</a></li>
-    <li><a href="#configuration">Configuration</a></li>
-    <li><a href="#usage">Usage</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
+    <li><a href="#-about">About</a></li>
+    <li><a href="#-features">Features</a></li>
+    <li><a href="#-architecture">Architecture</a></li>
+    <li><a href="#-getting-started">Getting Started</a></li>
+    <li><a href="#-configuration">Configuration</a></li>
+    <li><a href="#-project-structure">Project Structure</a></li>
+    <li><a href="#-contributing">Contributing</a></li>
+    <li><a href="#-license">License</a></li>
+    <li><a href="#-contact">Contact</a></li>
   </ol>
 </details>
 
-<!-- OVERVIEW -->
-<h2 id="overview">📖 Overview</h2>
+<!-- ABOUT -->
+
+## 🎯 About
 
 > [!NOTE]
-> This is **not production-ready infrastructure**. It's a lightweight development helper for quick iteration without spinning up Minikube or the full Kubernetes cluster.
+> This is **not production-ready infrastructure**. It's a development helper for rapid iteration.
 
-This project started as a quick workaround to validate MLflow + DVC + pgvector integration before deploying to the actual Kubernetes cluster. Instead of waiting for Minikube to spin up or dealing with cluster complexity during early development, this Docker Compose stack lets you:
+A lightweight Docker Compose stack that mirrors the production Kubernetes MLOps infrastructure, enabling local testing of MLflow experiments, DVC pipelines, and pgvector embeddings without cluster overhead.
 
-- **Test MLflow experiments** and artifact storage locally
-- **Push/pull DVC data** to a local S3-compatible MinIO bucket
-- **Experiment with pgvector** embeddings without a full CNPG setup
-- **Iterate quickly** on model code before committing to the cluster
-
-### Context in the Project
-
-The main thesis work runs on a **Kubernetes cluster with CNPG, ArgoCD, and proper MLOps infrastructure**. This local setup mirrors the key components:
+### 📚 Thesis Context
 
 | Local (Docker Compose)        | Production (Kubernetes)      |
 | ----------------------------- | ---------------------------- |
@@ -62,14 +58,48 @@ The main thesis work runs on a **Kubernetes cluster with CNPG, ArgoCD, and prope
 | MinIO container               | S3-compatible object storage |
 | MLflow container              | MLflow deployed via Helm     |
 
-**Use this when:** You want to quickly test model tracking, artifact storage, or vector embeddings without the overhead of a full cluster.
-
-**Use the cluster when:** You need the real deal — GitOps, proper persistence, scaling, and production-like environment.
+**Use this for:** Rapid prototyping, model tracking tests, embedding experiments.  
+**Use the cluster for:** GitOps workflows, production validation, scaling tests.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<!-- COMPONENTS -->
-<h2 id="components">🧩 Components</h2>
+<!-- FEATURES -->
+
+## ✨ Features
+
+- **MLflow Experiment Tracking** — Log parameters, metrics, and artifacts locally
+- **S3-Compatible Storage** — MinIO buckets for MLflow artifacts and DVC data
+- **Vector Database** — pgvector-enabled PostgreSQL for embedding experiments
+- **Pre-configured pgAdmin** — Database management UI with auto-registered servers
+- **Zero Config Startup** — Buckets and extensions created automatically
+- **Persistent Data** — All data survives container restarts
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ARCHITECTURE -->
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        Docker Compose Stack                      │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────────────┐  │
+│  │   MLflow    │───▶│   MinIO     │    │      pgAdmin        │  │
+│  │   :5000     │    │ :9000/:9001 │    │       :5050         │  │
+│  └──────┬──────┘    └─────────────┘    └──────────┬──────────┘  │
+│         │                                          │             │
+│         │ Backend Store                   Manages  │             │
+│         ▼                                          ▼             │
+│  ┌─────────────┐                          ┌─────────────────┐   │
+│  │  PostgreSQL │                          │    PostgreSQL   │   │
+│  │   (MLflow)  │                          │   (pgvector)    │   │
+│  │    :5432    │                          │     :5433       │   │
+│  └─────────────┘                          └─────────────────┘   │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 | Service               | Image                          | Port       | Purpose                    |
 | --------------------- | ------------------------------ | ---------- | -------------------------- |
@@ -79,42 +109,33 @@ The main thesis work runs on a **Kubernetes cluster with CNPG, ArgoCD, and prope
 | **mlflow**            | `ghcr.io/mlflow/mlflow:v3.6.0` | 5000       | Experiment tracking UI     |
 | **pgadmin**           | `dpage/pgadmin4:latest`        | 5050       | Database admin UI          |
 
-### Data Persistence
-
-All data persists in `./data/`:
-```
-data/
-├── postgres-mlflow/    # MLflow tracking database
-├── postgres-pgvector/  # Vector embeddings database  
-├── minio/              # MinIO buckets (mlflow, dvcstore)
-└── pgadmin/            # pgAdmin configuration
-```
-
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- GETTING STARTED -->
-<h2 id="getting-started">🚀 Getting Started</h2>
+
+## 🚀 Getting Started
 
 ### Prerequisites
 
-- Docker & Docker Compose
+- Docker & Docker Compose v2+
 
-### Start the Stack
+### Quick Start
 
 ```bash
-# Start all services
+# 1. Clone the repository
+git clone https://github.com/OpenCloudHub/local-compose-stack.git
+cd local-compose-stack
+
+# 2. Start all services
 docker compose up -d
 
-# Check everything is running
+# 3. Verify everything is running
 docker compose ps
-
-# View logs
-docker compose logs -f
 ```
 
 ### First-Time pgAdmin Setup
 
-pgAdmin needs correct permissions on first run:
+pgAdmin requires correct directory permissions:
 
 ```bash
 sudo mkdir -p ./data/pgadmin
@@ -122,21 +143,22 @@ sudo chown -R 5050:5050 ./data/pgadmin
 docker compose restart pgadmin
 ```
 
-### Stop the Stack
+### Stopping the Stack
 
 ```bash
-# Stop (data persists)
+# Stop services (data persists)
 docker compose down
 
-# Nuclear option: stop and wipe all data
+# Full reset: stop and wipe all data
 docker compose down -v
-rm -rf ./data/*
+sudo rm -rf ./data/*
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- CONFIGURATION -->
-<h2 id="configuration">⚙️ Configuration</h2>
+
+## ⚙️ Configuration
 
 ### Access URLs
 
@@ -155,32 +177,30 @@ Created automatically on startup:
 - `mlflow` — MLflow artifacts
 - `dvcstore` — DVC data registry
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+### Usage Examples
 
-<!-- USAGE -->
-<h2 id="usage">🔧 Usage</h2>
-
-### MLflow
+<details>
+<summary><strong>MLflow</strong></summary>
 
 ```python
 import mlflow
 import os
 
-# Set tracking URI
+# Configure tracking
 mlflow.set_tracking_uri("http://localhost:5000")
-
-# S3 credentials for artifacts
 os.environ["MLFLOW_S3_ENDPOINT_URL"] = "http://localhost:9000"
 os.environ["AWS_ACCESS_KEY_ID"] = "admin"
 os.environ["AWS_SECRET_ACCESS_KEY"] = "admin123"
 
-# Now log experiments as usual
+# Log an experiment
 with mlflow.start_run():
     mlflow.log_param("learning_rate", 0.01)
     mlflow.log_metric("accuracy", 0.95)
 ```
+</details>
 
-### DVC
+<details>
+<summary><strong>DVC</strong></summary>
 
 ```bash
 # Configure DVC remote
@@ -193,8 +213,10 @@ dvc remote modify local-minio secret_access_key admin123
 dvc push
 dvc pull
 ```
+</details>
 
-### pgvector
+<details>
+<summary><strong>pgvector</strong></summary>
 
 ```python
 import psycopg2
@@ -209,25 +231,50 @@ conn = psycopg2.connect(
 
 # pgvector extension is pre-enabled
 cur = conn.cursor()
-cur.execute("CREATE TABLE IF NOT EXISTS embeddings (id serial PRIMARY KEY, embedding vector(384));")
+cur.execute("CREATE TABLE embeddings (id serial PRIMARY KEY, embedding vector(384));")
 conn.commit()
 ```
+</details>
 
-### Upgrade a Service
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-```bash
-# Example: upgrade MLflow
-# 1. Edit docker-compose.yaml with new version
-# 2. Pull and restart
-docker compose pull mlflow
-docker compose up -d mlflow
+<!-- PROJECT STRUCTURE -->
+
+## 📁 Project Structure
+
 ```
+local-compose-stack/
+├── docker-compose.yaml     # Service definitions
+├── init-pgvector.sql       # PostgreSQL init script (enables pgvector)
+├── pgadmin-servers.json    # Pre-configured pgAdmin server connections
+├── pgpassfile              # PostgreSQL password file for pgAdmin
+├── README.md
+└── data/                   # Persistent data (gitignored)
+    ├── postgres-mlflow/    # MLflow tracking database
+    ├── postgres-pgvector/  # Vector embeddings database
+    ├── minio/              # MinIO buckets (mlflow, dvcstore)
+    └── pgadmin/            # pgAdmin configuration
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTRIBUTING -->
+
+## 👥 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- LICENSE -->
 
-<h2 id="license">📄 License</h2>
+## 📄 License
 
 Distributed under the Apache 2.0 License. See [LICENSE](/LICENSE) for more information.
 
@@ -235,7 +282,7 @@ Distributed under the Apache 2.0 License. See [LICENSE](/LICENSE) for more infor
 
 <!-- CONTACT -->
 
-<h2 id="contact">📬 Contact</h2>
+## 📬 Contact
 
 Organization Link: [https://github.com/OpenCloudHub](https://github.com/OpenCloudHub)
 
