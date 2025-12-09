@@ -102,6 +102,7 @@ services:
       mc alias set local http://minio:9000 admin admin123;
       mc mb --ignore-existing local/mlflow;
       mc mb --ignore-existing local/dvcstore;
+      mc mb --ignore-existing local/ray-results;
       "
     restart: "no"
 
